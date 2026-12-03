@@ -6,7 +6,6 @@ const CASE_STUDIES = [
   {
     id: 'cs-01',
     client: 'UNICEF South Sudan',
-    logo: './logos/unicef.png',
     category: 'Labour Markets & TVET',
     title: 'Transforming Youth Employment Gaps Across 4 Conflict Corridors',
     stat: '+78%',
@@ -20,7 +19,6 @@ const CASE_STUDIES = [
   {
     id: 'cs-02',
     client: 'Aga Khan Foundation (AKF)',
-    logo: './logos/akf.jpg',
     category: 'Enterprise & Startups',
     title: 'Accelerating 450+ High-Impact Startups Across Central & South Asia',
     stat: '+42%',
@@ -34,7 +32,6 @@ const CASE_STUDIES = [
   {
     id: 'cs-03',
     client: 'World Bank & Government of Sindh',
-    logo: './logos/worldbank.png',
     category: 'Education & Gender Parity',
     title: 'Strengthening Early Learning & School Safety in 12 Priority Districts',
     stat: '0.88',
@@ -186,34 +183,12 @@ export default function BainCaseStudies() {
                   >
                     {/* Header Client & Category */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <div
-                          style={{
-                            width: '38px',
-                            height: '38px',
-                            borderRadius: '8px',
-                            background: '#fff',
-                            border: '1px solid rgba(118,12,176,0.15)',
-                            padding: '3px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-                          }}
-                        >
-                          <img
-                            src={cs.logo}
-                            alt={cs.client}
-                            style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain', mixBlendMode: 'multiply' }}
-                          />
+                      <div>
+                        <div style={{ fontFamily: "'Inter', Arial, sans-serif", fontSize: '0.8125rem', fontWeight: 800, color: isWhiteCard ? '#760CB0' : 'rgba(255, 255, 255, 0.9)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                          {cs.category}
                         </div>
-                        <div>
-                          <div style={{ fontFamily: "'Inter', Arial, sans-serif", fontSize: '0.8125rem', fontWeight: 800, color: isWhiteCard ? '#760CB0' : 'rgba(255, 255, 255, 0.9)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                            {cs.category}
-                          </div>
-                          <div style={{ fontFamily: "'Inter', Arial, sans-serif", fontSize: '0.9rem', fontWeight: 800, color: isWhiteCard ? '#212121' : '#ffffff' }}>
-                            {cs.client}
-                          </div>
+                        <div style={{ fontFamily: "'Inter', Arial, sans-serif", fontSize: '0.9rem', fontWeight: 800, color: isWhiteCard ? '#212121' : '#ffffff' }}>
+                          {cs.client}
                         </div>
                       </div>
                     </div>

@@ -1,6 +1,5 @@
 import usePageSEO from '../hooks/usePageSEO'
 import { useData } from '../context/DataContext'
-import ClientMarquee from '../components/common/ClientMarquee'
 import BainHero from '../components/home/BainHero'
 import AnimatedStatsStrip from '../components/home/AnimatedStatsStrip'
 import CoreCompetenciesSection from '../components/home/CoreCompetenciesSection'
@@ -25,14 +24,6 @@ export default function Home() {
 
       {/* 2. ANIMATED STATS STRIP */}
       <AnimatedStatsStrip />
-
-      {/* 3. CLIENT LOGO MARQUEE */}
-      <section style={{ background: '#ffffff', padding: '4rem 0 2rem' }}>
-        <div className="container" style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div className="eyebrow">TRUSTED BY MULTILATERAL AGENCIES & BILATERAL DONORS</div>
-        </div>
-        <ClientMarquee />
-      </section>
 
       {/* 4. VISION, MISSION & MOTTO WITH TOP-TO-BOTTOM STAGGERED ANIMATION */}
       <VisionMissionMotto />
