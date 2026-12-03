@@ -3,13 +3,11 @@ import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import { SECTORS, TYPES, YEARS } from '../data/projects'
-import { getClientLogo } from '../utils/clientLogos'
 
 const PAGE_SIZE = 20
 
 function Modal({ project, onClose }) {
   if (!project) return null
-  const logoInfo = getClientLogo(project.client)
 
   return (
     <div
@@ -66,7 +64,7 @@ function Modal({ project, onClose }) {
           ×
         </button>
 
-        {/* Organization Logo & Client Banner */}
+        {/* Organization Name Banner */}
         <div
           style={{
             display: 'flex',
@@ -79,54 +77,6 @@ function Modal({ project, onClose }) {
             border: '1px solid rgba(118,12,176,0.08)',
           }}
         >
-          {logoInfo.src ? (
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '12px',
-                background: '#ffffff',
-                border: '1px solid rgba(118,12,176,0.12)',
-                padding: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                boxShadow: '0 4px 12px rgba(118,12,176,0.06)',
-              }}
-            >
-              <img
-                src={logoInfo.src}
-                alt={project.client}
-                style={{
-                  maxHeight: '100%',
-                  maxWidth: '100%',
-                  objectFit: 'contain',
-                  mixBlendMode: 'multiply',
-                  display: 'block',
-                }}
-              />
-            </div>
-          ) : (
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '12px',
-                background: 'linear-gradient(135deg, #760CB0 0%, #9a2fd4 100%)',
-                color: '#fff',
-                fontFamily: "'Inter', Arial, sans-serif",
-                fontWeight: 800,
-                fontSize: '1rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {logoInfo.initials}
-            </div>
-          )}
           <div>
             <div
               style={{
@@ -556,8 +506,6 @@ export default function Projects() {
                     </tr>
                   )}
                   {paged.map((p, idx) => {
-                    const logoInfo = getClientLogo(p.client)
-
                     return (
                       <tr
                         key={p.no}
@@ -575,61 +523,11 @@ export default function Projects() {
                           #{p.no}
                         </td>
 
-                        {/* Organization Logo & Name */}
-                        <td style={{ ...ss.td, minWidth: '200px', maxWidth: '240px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                            {logoInfo.src ? (
-                              <div
-                                style={{
-                                  width: '36px',
-                                  height: '36px',
-                                  borderRadius: '8px',
-                                  background: '#ffffff',
-                                  border: '1px solid rgba(118,12,176,0.12)',
-                                  padding: '3px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  flexShrink: 0,
-                                  boxShadow: '0 2px 6px rgba(118,12,176,0.04)',
-                                }}
-                              >
-                                <img
-                                  src={logoInfo.src}
-                                  alt={p.client}
-                                  style={{
-                                    maxHeight: '100%',
-                                    maxWidth: '100%',
-                                    objectFit: 'contain',
-                                    mixBlendMode: 'multiply',
-                                    display: 'block',
-                                  }}
-                                />
-                              </div>
-                            ) : (
-                              <div
-                                style={{
-                                  width: '36px',
-                                  height: '36px',
-                                  borderRadius: '8px',
-                                  background: 'linear-gradient(135deg, #f0e0fa 0%, #e0c8f5 100%)',
-                                  color: '#760CB0',
-                                  fontFamily: "'Inter', Arial, sans-serif",
-                                  fontWeight: 800,
-                                  fontSize: '0.8125rem',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                {logoInfo.initials}
-                              </div>
-                            )}
-                            <span style={{ fontWeight: 700, color: '#212121', lineHeight: 1.35 }}>
-                              {p.client}
-                            </span>
-                          </div>
+                        {/* Organization / Client Name */}
+                        <td style={{ ...ss.td, minWidth: '180px', maxWidth: '240px' }}>
+                          <span style={{ fontWeight: 700, color: '#212121', lineHeight: 1.35 }}>
+                            {p.client}
+                          </span>
                         </td>
 
                         {/* Project Title */}
