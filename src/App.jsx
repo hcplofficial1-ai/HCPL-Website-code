@@ -6,7 +6,6 @@ import Team from './pages/Team'
 import Consultants from './pages/Consultants'
 import Services from './pages/Services'
 import Projects from './pages/Projects'
-import Clients from './pages/Clients'
 import Certificates from './pages/Certificates'
 import Reports from './pages/Reports'
 import Contact from './pages/Contact'
@@ -32,7 +31,6 @@ export default function App() {
         <Route path="services" element={<Services />} />
         <Route path="portfolio" element={<Portfolio />} />
         <Route path="projects" element={<Projects />} />
-        <Route path="clients" element={<Clients />} />
         <Route path="certificates" element={<Certificates />} />
         <Route path="reports" element={<Reports />} />
         <Route path="contact" element={<Contact />} />

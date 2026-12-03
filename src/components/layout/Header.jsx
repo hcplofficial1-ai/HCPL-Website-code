@@ -6,7 +6,6 @@ const NAV_STRUCTURE = [
   { to: '/', label: 'Home' },
   { to: '/about', label: 'About' },
   { to: '/projects', label: 'Projects' },
-  { to: '/clients', label: 'Clients' },
   {
     label: 'Our People',
     matchPaths: ['/team', '/consultants'],

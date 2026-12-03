@@ -21,7 +21,6 @@ export default function Footer() {
       title: 'Work & Evidence',
       links: [
         { to: '/projects', label: `${projects.length || 121} Projects Portfolio` },
-        { to: '/clients', label: 'Institutional Clients' },
         { to: '/certificates', label: 'Completion Certificates' },
         { to: '/reports', label: 'Published Reports' },
       ],
