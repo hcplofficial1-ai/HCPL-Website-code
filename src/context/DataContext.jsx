@@ -40,10 +40,10 @@ function sanitizeForStorage(data) {
     if (typeof copy.downloadUrl === 'string' && copy.downloadUrl.startsWith('data:') && copy.downloadUrl.length > 50000) {
       copy.downloadUrl = ''
     }
-    if (typeof copy.coverImage === 'string' && copy.coverImage.startsWith('data:') && copy.coverImage.length > 80000) {
+    if (typeof copy.coverImage === 'string' && copy.coverImage.startsWith('data:') && copy.coverImage.length > 400000) {
       copy.coverImage = ''
     }
-    if (typeof copy.image === 'string' && copy.image.startsWith('data:') && copy.image.length > 80000) {
+    if (typeof copy.image === 'string' && copy.image.startsWith('data:') && copy.image.length > 400000) {
       copy.image = ''
     }
     return copy
@@ -336,47 +336,70 @@ export function DataProvider({ children }) {
 
   // 1. Initial Load & Fetch from MongoDB Atlas API
   useEffect(() => {
+    const readLocalArray = (key) => {
+      try {
+        const raw = localStorage.getItem(key)
+        const parsed = raw ? JSON.parse(raw) : null
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null
+      } catch {
+        return null
+      }
+    }
+
     async function loadData() {
       try {
         // Health Check
-        const healthRes = await fetch(`${API_BASE}/health`)
-        if (healthRes.ok) {
-          setDbStatus('connected')
+        let serverOnline = false
+        try {
+          const healthRes = await fetch(`${API_BASE}/health`)
+          if (healthRes.ok) {
+            serverOnline = true
+            setDbStatus('connected')
+          } else {
+            setDbStatus('offline')
+          }
+        } catch (_) {
+          setDbStatus('offline')
         }
 
         // Fetch Deleted IDs
         let currentDeleted = getInitialDeletedIds()
-        try {
-          const delRes = await fetch(`${API_BASE}/deleted-ids`)
-          if (delRes.ok) {
-            const delData = await delRes.json()
-            if (Array.isArray(delData)) {
-              currentDeleted = new Set([...currentDeleted, ...delData])
-              setDeletedIds(currentDeleted)
-              try {
-                localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...currentDeleted]))
-              } catch (_) {}
+        if (serverOnline) {
+          try {
+            const delRes = await fetch(`${API_BASE}/deleted-ids`)
+            if (delRes.ok) {
+              const delData = await delRes.json()
+              if (Array.isArray(delData)) {
+                currentDeleted = new Set([...currentDeleted, ...delData])
+                setDeletedIds(currentDeleted)
+                try {
+                  localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...currentDeleted]))
+                } catch (_) {}
+              }
             }
-          }
-        } catch (_) {}
+          } catch (_) {}
+        }
 
         // Fetch Projects
         try {
           const projRes = await fetch(`${API_BASE}/projects`)
           if (projRes.ok) {
             const data = await projRes.json()
-            if (Array.isArray(data)) {
+            if (Array.isArray(data) && data.length > 0) {
               const filtered = data.filter(p => !currentDeleted.has(`proj-${p.no}`))
               setProjects(filtered)
               safeSaveLocalStorage(PROJECTS_KEY, filtered)
             } else {
-              setProjects(DEFAULT_PROJECTS.filter(p => !currentDeleted.has(`proj-${p.no}`)))
+              const localProj = readLocalArray(PROJECTS_KEY)
+              setProjects((localProj || DEFAULT_PROJECTS).filter(p => !currentDeleted.has(`proj-${p.no}`)))
             }
           } else {
-            setProjects(DEFAULT_PROJECTS.filter(p => !currentDeleted.has(`proj-${p.no}`)))
+            const localProj = readLocalArray(PROJECTS_KEY)
+            setProjects((localProj || DEFAULT_PROJECTS).filter(p => !currentDeleted.has(`proj-${p.no}`)))
           }
         } catch (_) {
-          setProjects(DEFAULT_PROJECTS.filter(p => !currentDeleted.has(`proj-${p.no}`)))
+          const localProj = readLocalArray(PROJECTS_KEY)
+          setProjects((localProj || DEFAULT_PROJECTS).filter(p => !currentDeleted.has(`proj-${p.no}`)))
         }
 
         // Fetch Team
@@ -384,19 +407,22 @@ export function DataProvider({ children }) {
           const teamRes = await fetch(`${API_BASE}/team`)
           if (teamRes.ok) {
             const data = await teamRes.json()
-            if (Array.isArray(data)) {
+            if (Array.isArray(data) && data.length > 0) {
               const filtered = data.filter(t => !currentDeleted.has(t.id))
               const updated = applyTeamImages(filtered)
               setTeam(updated)
               safeSaveLocalStorage(TEAM_KEY, updated)
             } else {
-              setTeam(DEFAULT_TEAM.filter(t => !currentDeleted.has(t.id)))
+              const localTeam = readLocalArray(TEAM_KEY)
+              setTeam(applyTeamImages((localTeam || DEFAULT_TEAM).filter(t => !currentDeleted.has(t.id))))
             }
           } else {
-            setTeam(DEFAULT_TEAM.filter(t => !currentDeleted.has(t.id)))
+            const localTeam = readLocalArray(TEAM_KEY)
+            setTeam(applyTeamImages((localTeam || DEFAULT_TEAM).filter(t => !currentDeleted.has(t.id))))
           }
         } catch (_) {
-          setTeam(DEFAULT_TEAM.filter(t => !currentDeleted.has(t.id)))
+          const localTeam = readLocalArray(TEAM_KEY)
+          setTeam(applyTeamImages((localTeam || DEFAULT_TEAM).filter(t => !currentDeleted.has(t.id))))
         }
 
         // Fetch Reports
@@ -404,7 +430,7 @@ export function DataProvider({ children }) {
           const repRes = await fetch(`${API_BASE}/reports`)
           if (repRes.ok) {
             const data = await repRes.json()
-            if (Array.isArray(data)) {
+            if (Array.isArray(data) && data.length > 0) {
               const cleaned = data.filter((r) => !currentDeleted.has(r.id) && !['rep-nutrition-survey-2023', 'rep-cpi-success-2021'].includes(r.id))
               const pubMap = new Map(PUBLISHED_REPORTS.map(p => [p.id, p]))
               const updated = cleaned.map(r => pubMap.has(r.id) ? { ...r, ...pubMap.get(r.id) } : r)
@@ -419,13 +445,16 @@ export function DataProvider({ children }) {
               setReports(merged)
               safeSaveLocalStorage(REPORTS_KEY, merged)
             } else {
-              setReports(PUBLISHED_REPORTS.filter(r => !currentDeleted.has(r.id)))
+              const localRep = readLocalArray(REPORTS_KEY)
+              setReports((localRep || PUBLISHED_REPORTS).filter(r => !currentDeleted.has(r.id)))
             }
           } else {
-            setReports(PUBLISHED_REPORTS.filter(r => !currentDeleted.has(r.id)))
+            const localRep = readLocalArray(REPORTS_KEY)
+            setReports((localRep || PUBLISHED_REPORTS).filter(r => !currentDeleted.has(r.id)))
           }
         } catch (_) {
-          // fallback to localStorage or PUBLISHED_REPORTS
+          const localRep = readLocalArray(REPORTS_KEY)
+          setReports((localRep || PUBLISHED_REPORTS).filter(r => !currentDeleted.has(r.id)))
         }
 
         // Fetch Certificates
@@ -433,18 +462,21 @@ export function DataProvider({ children }) {
           const certRes = await fetch(`${API_BASE}/certificates`)
           if (certRes.ok) {
             const data = await certRes.json()
-            if (Array.isArray(data)) {
+            if (Array.isArray(data) && data.length > 0) {
               const merged = mergeCertificatesWithDefaults(data, currentDeleted)
               setCertificates(merged)
               safeSaveLocalStorage(CERTIFICATES_KEY, merged)
             } else {
-              setCertificates(CLIENT_CERTIFICATES.filter(c => !currentDeleted.has(c.id)))
+              const localCert = readLocalArray(CERTIFICATES_KEY)
+              setCertificates(mergeCertificatesWithDefaults(localCert || CLIENT_CERTIFICATES, currentDeleted))
             }
           } else {
-            setCertificates(CLIENT_CERTIFICATES.filter(c => !currentDeleted.has(c.id)))
+            const localCert = readLocalArray(CERTIFICATES_KEY)
+            setCertificates(mergeCertificatesWithDefaults(localCert || CLIENT_CERTIFICATES, currentDeleted))
           }
         } catch (_) {
-          setCertificates(CLIENT_CERTIFICATES.filter(c => !currentDeleted.has(c.id)))
+          const localCert = readLocalArray(CERTIFICATES_KEY)
+          setCertificates(mergeCertificatesWithDefaults(localCert || CLIENT_CERTIFICATES, currentDeleted))
         }
 
         // Fetch Competencies
@@ -457,13 +489,16 @@ export function DataProvider({ children }) {
               setCompetencies(updated)
               safeSaveLocalStorage(COMPETENCIES_KEY, updated)
             } else {
-              setCompetencies(DEFAULT_COMPETENCIES)
+              const localComp = readLocalArray(COMPETENCIES_KEY)
+              setCompetencies(applyCompetencyImages(localComp || DEFAULT_COMPETENCIES))
             }
           } else {
-            setCompetencies(DEFAULT_COMPETENCIES)
+            const localComp = readLocalArray(COMPETENCIES_KEY)
+            setCompetencies(applyCompetencyImages(localComp || DEFAULT_COMPETENCIES))
           }
         } catch (_) {
-          setCompetencies(DEFAULT_COMPETENCIES)
+          const localComp = readLocalArray(COMPETENCIES_KEY)
+          setCompetencies(applyCompetencyImages(localComp || DEFAULT_COMPETENCIES))
         }
 
         // Fetch Consultants
@@ -471,19 +506,23 @@ export function DataProvider({ children }) {
           const consRes = await fetch(`${API_BASE}/consultants`)
           if (consRes.ok) {
             const data = await consRes.json()
-            if (Array.isArray(data)) {
+            if (Array.isArray(data) && data.length > 0) {
               const sorted = mergeConsultantsWithDefaults(data, currentDeleted)
               setConsultants(sorted)
               safeSaveLocalStorage(CONSULTANTS_KEY, sorted)
             } else {
-              setConsultants(DEFAULT_CONSULTANTS.filter(c => !currentDeleted.has(c.id)))
+              const localCons = readLocalArray(CONSULTANTS_KEY)
+              setConsultants(mergeConsultantsWithDefaults(localCons || DEFAULT_CONSULTANTS, currentDeleted))
             }
           } else {
-            setConsultants(DEFAULT_CONSULTANTS.filter(c => !currentDeleted.has(c.id)))
+            const localCons = readLocalArray(CONSULTANTS_KEY)
+            setConsultants(mergeConsultantsWithDefaults(localCons || DEFAULT_CONSULTANTS, currentDeleted))
           }
         } catch (_) {
-          setConsultants(DEFAULT_CONSULTANTS.filter(c => !currentDeleted.has(c.id)))
+          const localCons = readLocalArray(CONSULTANTS_KEY)
+          setConsultants(mergeConsultantsWithDefaults(localCons || DEFAULT_CONSULTANTS, currentDeleted))
         }
+
         // Fetch Services
         try {
           const srvRes = await fetch(`${API_BASE}/services`)
@@ -494,13 +533,16 @@ export function DataProvider({ children }) {
               setServices(updated)
               safeSaveLocalStorage(SERVICES_KEY, updated)
             } else {
-              setServices(DEFAULT_SERVICES)
+              const localSrv = readLocalArray(SERVICES_KEY)
+              setServices(applyServicesOverrides(localSrv || DEFAULT_SERVICES))
             }
           } else {
-            setServices(DEFAULT_SERVICES)
+            const localSrv = readLocalArray(SERVICES_KEY)
+            setServices(applyServicesOverrides(localSrv || DEFAULT_SERVICES))
           }
         } catch (_) {
-          setServices(DEFAULT_SERVICES)
+          const localSrv = readLocalArray(SERVICES_KEY)
+          setServices(applyServicesOverrides(localSrv || DEFAULT_SERVICES))
         }
       } catch (err) {
         console.warn('API server unreachable, fallback to localStorage/defaults:', err.message)
@@ -619,16 +661,23 @@ export function DataProvider({ children }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(normalized),
       })
-      if (res.ok) {
-        const saved = await res.json()
-        setTeam((prev) => {
-          const filtered = prev.filter(m => m.id !== saved.id)
-          const next = [...filtered, saved]
-          safeSaveLocalStorage(TEAM_KEY, next)
-          return next
-        })
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}))
+        console.warn('Backend failed to save team member:', errJson)
+        return { success: false, error: errJson.error || `Server error (${res.status}) while saving team member` }
       }
-    } catch (_) {}
+      const saved = await res.json()
+      setTeam((prev) => {
+        const filtered = prev.filter(m => m.id !== saved.id && m.id !== memId)
+        const next = [...filtered, { ...normalized, ...saved }]
+        safeSaveLocalStorage(TEAM_KEY, next)
+        return next
+      })
+      return { success: true, data: saved }
+    } catch (err) {
+      console.warn('Backend server unreachable, saved team member locally:', err.message)
+      return { success: true }
+    }
   }, [unmarkDeleted])
 
   const updateTeamMember = useCallback(async (id, updates) => {
@@ -639,12 +688,29 @@ export function DataProvider({ children }) {
       return next
     })
     try {
-      await fetch(`${API_BASE}/team/${id}`, {
+      const res = await fetch(`${API_BASE}/team/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       })
-    } catch (_) {}
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}))
+        console.warn('Backend failed to update team member:', errJson)
+        return { success: false, error: errJson.error || `Server error (${res.status}) while updating team member` }
+      }
+      const saved = await res.json()
+      if (saved && saved.id) {
+        setTeam((prev) => {
+          const next = prev.map((m) => (m.id === id ? { ...m, ...saved } : m))
+          safeSaveLocalStorage(TEAM_KEY, next)
+          return next
+        })
+      }
+      return { success: true, data: saved }
+    } catch (err) {
+      console.warn('Backend server unreachable, updated team member locally:', err.message)
+      return { success: true }
+    }
   }, [unmarkDeleted])
 
   const deleteTeamMember = useCallback(async (id) => {
@@ -988,12 +1054,12 @@ export function DataProvider({ children }) {
       }
       const saved = await res.json()
       setConsultants((prev) => {
-        const filtered = (prev || []).filter((c) => c.id !== saved.id)
-        const next = sortConsultantsList([saved, ...filtered])
+        const filtered = (prev || []).filter((c) => c.id !== saved.id && c.id !== consId)
+        const next = sortConsultantsList([{ ...normalized, ...saved }, ...filtered])
         safeSaveLocalStorage(CONSULTANTS_KEY, next)
         return next
       })
-      return { success: true }
+      return { success: true, data: saved }
     } catch (err) {
       console.warn('Backend server unreachable, saved locally:', err.message)
       return { success: true }

@@ -1,5 +1,5 @@
 import usePageSEO from '../hooks/usePageSEO'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import { DEFAULT_TEAM } from '../data/team'
@@ -7,6 +7,9 @@ import ScrollCard from '../components/common/ScrollCard'
 
 function ExecutiveMemberCard({ member, index = 0 }) {
   const [imgError, setImgError] = useState(false)
+  useEffect(() => {
+    setImgError(false)
+  }, [member.image])
   const getObjectPosition = (id) => {
     switch (id) {
       case 'himatullah':
@@ -242,7 +245,9 @@ export default function Team() {
   const teamList = Array.isArray(team) && team.length > 0 ? team : DEFAULT_TEAM
 
   const founder = teamList.find((m) => m.category === 'executive' || m.id === 'himatullah') || teamList[0]
-  const otherMembers = teamList.filter((m) => m.id !== founder?.id)
+  const otherMembers = teamList
+    .filter((m) => m.id !== founder?.id)
+    .sort((a, b) => (a.order != null ? Number(a.order) : 99) - (b.order != null ? Number(b.order) : 99))
 
   return (
     <div style={{ background: '#ffffff', minHeight: '100vh' }}>

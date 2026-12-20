@@ -32,11 +32,18 @@ app.use(express.urlencoded({ limit: '100mb', extended: true }))
 const PUBLIC_UPLOADS = path.join(__dirname, '../public/uploads')
 const DIST_UPLOADS = path.join(__dirname, '../dist/uploads')
 
-for (const dir of [PUBLIC_UPLOADS, DIST_UPLOADS]) {
-  for (const sub of ['reports', 'certificates', 'covers', 'team', 'consultants', 'competencies', 'services']) {
-    const subPath = path.join(dir, sub)
-    if (!fs.existsSync(subPath)) {
-      fs.mkdirSync(subPath, { recursive: true })
+// Skip mkdir on read-only serverless filesystems (e.g. Vercel /var/task) to prevent EROFS crash on cold start
+if (!process.env.VERCEL) {
+  for (const dir of [PUBLIC_UPLOADS, DIST_UPLOADS]) {
+    for (const sub of ['reports', 'certificates', 'covers', 'team', 'consultants', 'competencies', 'services']) {
+      try {
+        const subPath = path.join(dir, sub)
+        if (!fs.existsSync(subPath)) {
+          fs.mkdirSync(subPath, { recursive: true })
+        }
+      } catch (err) {
+        console.warn('Skipping upload dir creation:', err.message)
+      }
     }
   }
 }
@@ -70,6 +77,10 @@ app.get('/uploads/:subfolder/:filename', (req, res, next) => {
 // Robust Helper to save Base64 files to disk (eliminates 16MB MongoDB BSON limit & dual-syncs to public + dist)
 function saveBase64File(dataUrl, subfolder = 'reports', defaultName = 'doc') {
   if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+    return dataUrl
+  }
+  // On Vercel serverless, filesystem is read-only/ephemeral; keep compact dataUrl in MongoDB instead of writing to /uploads
+  if (process.env.VERCEL) {
     return dataUrl
   }
   try {
@@ -167,9 +178,12 @@ const TeamSchema = new mongoose.Schema({
   email: String,
   linkedin: String,
   image: String,
+  imagePosition: String,
+  imageZoom: Number,
   education: String,
   experience: String,
   specialties: [String],
+  quote: String,
   initials: String,
   order: Number,
 }, { timestamps: true })
@@ -260,6 +274,7 @@ const ConsultantSchema = new mongoose.Schema({
   specialties: [String],
   image: String,
   imagePosition: String,
+  imageZoom: Number,
   initials: String,
   experience: String,
   order: Number,
@@ -369,10 +384,10 @@ async function autoSeedIfEmpty() {
       if (consultantsToSeed.length > 0) await Consultant.insertMany(consultantsToSeed)
       console.log(`🌱 Auto-seeded ${consultantsToSeed.length} consultants to MongoDB Atlas`)
     } else {
-      await Consultant.updateOne({ id: 'izhar-ali-hunzai' }, { $set: { order: 1 } })
+      // Only insert missing default consultants without overwriting admin edits to existing profiles
       for (const c of DEFAULT_CONSULTANTS) {
         if (!deletedSet.has(c.id)) {
-          await Consultant.updateOne({ id: c.id }, { $set: c }, { upsert: true })
+          await Consultant.updateOne({ id: c.id }, { $setOnInsert: c }, { upsert: true })
         }
       }
     }
@@ -482,6 +497,10 @@ app.get('/api/team', async (req, res) => {
 app.post('/api/team', async (req, res) => {
   try {
     const body = { ...req.body }
+    delete body._id
+    delete body.__v
+    delete body.createdAt
+    delete body.updatedAt
     if (!body.id) body.id = 'team-' + Date.now().toString().slice(-6)
     await DeletedItem.deleteOne({ id: body.id })
     const member = await TeamMember.findOneAndUpdate({ id: body.id }, body, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true })
@@ -493,8 +512,13 @@ app.post('/api/team', async (req, res) => {
 
 app.put('/api/team/:id', async (req, res) => {
   try {
+    const body = { ...req.body }
+    delete body._id
+    delete body.__v
+    delete body.createdAt
+    delete body.updatedAt
     await DeletedItem.deleteOne({ id: req.params.id })
-    const updated = await TeamMember.findOneAndUpdate({ id: req.params.id }, req.body, { new: true })
+    const updated = await TeamMember.findOneAndUpdate({ id: req.params.id }, body, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true })
     res.json(updated)
   } catch (err) {
     res.status(400).json({ error: err.message })
@@ -640,6 +664,10 @@ app.get('/api/consultants', async (req, res) => {
 app.post('/api/consultants', async (req, res) => {
   try {
     const body = { ...req.body }
+    delete body._id
+    delete body.__v
+    delete body.createdAt
+    delete body.updatedAt
     if (!body.id) body.id = 'cons-' + Date.now().toString().slice(-6)
     await DeletedItem.deleteOne({ id: body.id })
     const consultant = await Consultant.findOneAndUpdate({ id: body.id }, body, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true })
@@ -651,8 +679,13 @@ app.post('/api/consultants', async (req, res) => {
 
 app.put('/api/consultants/:id', async (req, res) => {
   try {
+    const body = { ...req.body }
+    delete body._id
+    delete body.__v
+    delete body.createdAt
+    delete body.updatedAt
     await DeletedItem.deleteOne({ id: req.params.id })
-    const updated = await Consultant.findOneAndUpdate({ id: req.params.id }, req.body, { returnDocument: 'after' })
+    const updated = await Consultant.findOneAndUpdate({ id: req.params.id }, body, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true })
     res.json(updated)
   } catch (err) {
     res.status(400).json({ error: err.message })

@@ -261,7 +261,7 @@ export default function AdminDashboard() {
   }
 
   // High-performance client-side image compression (prevents storage quota & glitching)
-  const handleImageUpload = (e, callback, maxWidth = 600, maxHeight = 600) => {
+  const handleImageUpload = (e, callback, maxWidth = 500, maxHeight = 500) => {
     const file = e.target.files[0]
     if (!file) return
     const reader = new FileReader()
@@ -285,7 +285,10 @@ export default function AdminDashboard() {
         canvas.height = height
         const ctx = canvas.getContext('2d')
         ctx.drawImage(img, 0, 0, width, height)
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85)
+        let compressedBase64 = canvas.toDataURL('image/jpeg', 0.8)
+        if (compressedBase64.length > 180000) {
+          compressedBase64 = canvas.toDataURL('image/jpeg', 0.65)
+        }
         callback(compressedBase64)
       }
       img.src = evt.target.result
@@ -334,12 +337,16 @@ export default function AdminDashboard() {
       const memberId = teamForm.id || (editTeamMemberObj ? editTeamMemberObj.id : 'team-' + Date.now().toString().slice(-6))
       const payload = { ...teamForm, id: memberId, initials: calculatedInitials }
 
+      let result
       if (editTeamMemberObj) {
-        await updateTeamMember(editTeamMemberObj.id, payload)
+        result = await updateTeamMember(editTeamMemberObj.id, payload)
         showToast('Team member profile updated ✓')
       } else {
-        await addTeamMember(payload)
+        result = await addTeamMember(payload)
         showToast('New team member published to website ✓')
+      }
+      if (result && result.error) {
+        alert(`Warning: ${result.error}`)
       }
       closeTeamModal()
     } catch (err) {
@@ -586,6 +593,7 @@ export default function AdminDashboard() {
     setConsultantForm({
       ...EMPTY_CONSULTANT,
       id: 'cons-' + Date.now().toString().slice(-5),
+      order: consultants.length + 1,
     })
     setConsultantSpecialtyInput('')
     setShowConsultantModal(true)
